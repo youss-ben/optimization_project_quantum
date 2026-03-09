@@ -4,3 +4,4 @@ matplotlib
 sympy
 scipy
 jupyter
+pandas
