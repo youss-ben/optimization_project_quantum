@@ -41,9 +41,3 @@ This project is organized into the following directories and files to separate p
    ```bash
    pip install -r requirements.txt
    ```
-
-4. **Running tests:**
-   To run the unit tests and verify the code:
-   ```bash
-   python -m unittest discover -s tests
-   ```
