@@ -1,3 +1,5 @@
+import numpy as np
+import random
 import networkx as nx
 import matplotlib.pyplot as plt
 from sympy import Symbol, sympify
@@ -111,3 +113,110 @@ class MaxCutProblem:
         
         for vals in product([-1, 1], repeat=len(nodes)):
             yield dict(zip(keys, vals))
+
+    @classmethod
+    def generate_random_instance(cls, n=6, edge_density=0.5,
+                                  topology="random", weight_range=(1, 10),
+                                  distribution="uniform", seed=None):
+        """
+        Generate a random Max-Cut problem instance with configurable parameters.
+
+        Args:
+            n (int): Number of vertices in the graph. More nodes → larger
+                search space (2^n partitions) and harder instances.
+            edge_density (float): Probability that any pair of nodes is connected,
+                in (0, 1]. Used only for "random" topology. Sparse graphs
+                (density ≈ 0.1–0.3) tend to have easier cuts because fewer edges
+                constrain the partition. Dense graphs (≈ 0.7–1.0) produce harder
+                instances where nearly every edge must be considered.
+            topology (str): Graph structure family:
+                - "random": Erdős–Rényi G(n, p) model; the canonical random graph,
+                  widely used in combinatorial optimization benchmarks.
+                - "complete": Every pair of nodes is connected (K_n). Provides a
+                  worst-case density scenario; useful as an upper-bound benchmark.
+                - "regular": Each node has the same degree k = max(2, n//3). Regular
+                  graphs are interesting because local symmetry makes greedy
+                  heuristics perform poorly.
+                - "small_world": Watts–Strogatz model (k=4, rewire p=0.3). Mimics
+                  real-world networks (social, biological) with high clustering
+                  and short path lengths; relevant for practical applications.
+            weight_range (tuple): (min, max) bounds for edge weights.
+                Unweighted graphs (weight_range=(1,1)) reduce Max-Cut to its
+                classical unweighted form; varied weights add complexity.
+            distribution (str): How edge weights are sampled:
+                - "uniform": weights spread evenly across the range.
+                - "normal": Gaussian centered at midpoint (σ = range/6, clipped).
+                - "integer": discrete uniform integers; standard in benchmarks.
+            seed (int or None): RNG seed for reproducibility.
+
+        Returns:
+            MaxCutProblem: A new randomly generated Max-Cut instance.
+
+        Raises:
+            ValueError: If topology or distribution is not recognized.
+        """
+        rng = np.random.default_rng(seed)
+        # Also seed Python's random and networkx via an integer seed
+        py_seed = int(rng.integers(0, 2**31))
+
+        # --- Generate the graph topology ---
+        if topology == "random":
+            # Erdős–Rényi model: each edge exists independently with probability
+            # edge_density. This is the most studied random graph model in
+            # combinatorial optimization.
+            G = nx.erdos_renyi_graph(n, edge_density, seed=py_seed)
+
+        elif topology == "complete":
+            # Complete graph K_n: maximum number of edges n(n-1)/2.
+            # Every partition cuts exactly the edges between the two sets,
+            # so the problem reduces to balancing weighted sums.
+            G = nx.complete_graph(n)
+
+        elif topology == "regular":
+            # Random regular graph: every node has the same degree k.
+            # k is set to max(2, n//3) to ensure a connected, non-trivial graph.
+            # The symmetry in node degrees makes local search methods struggle
+            # because no node is obviously "more important".
+            k = max(2, n // 3)
+            # k*n must be even for a regular graph to exist
+            if (k * n) % 2 != 0:
+                k += 1
+            G = nx.random_regular_graph(k, n, seed=py_seed)
+
+        elif topology == "small_world":
+            # Watts–Strogatz small-world graph: starts from a ring lattice with
+            # k=4 nearest neighbors, then rewires each edge with probability 0.3.
+            # Produces high clustering + short path lengths, characteristic of
+            # real-world networks (social, neural, infrastructure).
+            k = min(4, n - 1)
+            if k % 2 != 0:
+                k -= 1
+            k = max(2, k)
+            G = nx.watts_strogatz_graph(n, k, 0.3, seed=py_seed)
+
+        else:
+            raise ValueError(
+                f"Unknown topology '{topology}'. "
+                "Choose from 'random', 'complete', 'regular', or 'small_world'."
+            )
+
+        lo, hi = weight_range
+
+        # --- Assign edge weights based on the chosen distribution ---
+        for u, v in G.edges():
+            if distribution == "uniform":
+                w = rng.uniform(lo, hi)
+            elif distribution == "normal":
+                mu = (lo + hi) / 2
+                sigma = (hi - lo) / 6
+                w = float(np.clip(rng.normal(mu, sigma), lo, hi))
+            elif distribution == "integer":
+                w = int(rng.integers(int(lo), int(hi) + 1))
+            else:
+                raise ValueError(
+                    f"Unknown distribution '{distribution}'. "
+                    "Choose from 'uniform', 'normal', or 'integer'."
+                )
+            G[u][v]['weight'] = w
+
+        return cls(G)

@@ -119,3 +119,90 @@ class QuboProblem:
         key = random.choice(list(sol.keys()))
         sol[key] = 1 - sol[key]
         return sol
+
+    @classmethod
+    def generate_random_instance(cls, n=5, weight_range=(-10, 10),
+                                  density=1.0, distribution="uniform",
+                                  seed=None):
+        """
+        Generate a random QUBO problem instance with configurable parameters.
+
+        Args:
+            n (int): Number of binary variables (Q will be n×n).
+                Larger n → exponentially larger search space (2^n states),
+                making the problem significantly harder to solve exactly.
+            weight_range (tuple): (min, max) bounds for matrix coefficients.
+                Controls the magnitude of interactions between variables.
+                Wider ranges produce more varied energy landscapes.
+            density (float): Fraction of non-zero upper-triangular entries,
+                in [0, 1]. Real-world QUBO instances are often sparse
+                (e.g. density ≈ 0.1–0.3). A dense matrix (1.0) means every
+                pair of variables interacts, yielding a harder landscape.
+            distribution (str): Statistical distribution for coefficients.
+                - "uniform": values spread evenly across weight_range;
+                  good for general benchmarking.
+                - "normal": Gaussian centered at midpoint of weight_range,
+                  σ = (max-min)/6 (99.7% within range); concentrates values
+                  near zero, useful for studying sensitivity to perturbations.
+                - "integer": discrete uniform integers in weight_range;
+                  common in combinatorial optimization benchmarks.
+            seed (int or None): RNG seed for reproducibility.
+
+        Returns:
+            QuboProblem: A new randomly generated QUBO instance.
+
+        Raises:
+            ValueError: If distribution is not one of the accepted values.
+        """
+        rng = np.random.default_rng(seed)
+
+        # Number of entries in the upper-triangular part (including diagonal)
+        num_entries = n * (n + 1) // 2
+        lo, hi = weight_range
+
+        # --- Generate raw coefficient values based on the chosen distribution ---
+        if distribution == "uniform":
+            # Uniform gives equal probability across the entire weight range,
+            # producing evenly spread interaction strengths.
+            values = rng.uniform(lo, hi, size=num_entries)
+
+        elif distribution == "normal":
+            # Normal distribution concentrates coefficients around the midpoint.
+            # σ is set so that ~99.7% of values fall within weight_range (3σ rule),
+            # then clipped to guarantee strict bounds.
+            mu = (lo + hi) / 2
+            sigma = (hi - lo) / 6
+            values = rng.normal(mu, sigma, size=num_entries)
+            values = np.clip(values, lo, hi)
+
+        elif distribution == "integer":
+            # Integer weights are standard in many combinatorial benchmarks
+            # (e.g. MAX-CUT on unweighted graphs ⇒ coefficients ∈ {0, 1}).
+            values = rng.integers(int(lo), int(hi) + 1, size=num_entries).astype(float)
+
+        else:
+            raise ValueError(
+                f"Unknown distribution '{distribution}'. "
+                "Choose from 'uniform', 'normal', or 'integer'."
+            )
+
+        # --- Apply sparsity mask ---
+        # A density < 1.0 zeroes out a random subset of entries, mimicking
+        # real-world sparse interaction graphs (e.g. Chimera or Pegasus topologies
+        # on quantum annealers, where not all qubits are connected).
+        if density < 1.0:
+            mask = rng.random(size=num_entries) < density
+            values *= mask
+
+        # --- Fill the upper-triangular Q matrix ---
+        # We store only the upper triangle to avoid double-counting: the class
+        # convention is Q upper-triangular so that f(x) = x^T Q x counts each
+        # pair (i, j) exactly once.
+        Q = np.zeros((n, n))
+        idx = 0
+        for i in range(n):
+            for j in range(i, n):
+                Q[i, j] = values[idx]
+                idx += 1
+
+        return cls(Q)
