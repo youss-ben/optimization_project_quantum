@@ -1,0 +1,10 @@
+with open("test_out.txt", "w", encoding="utf-8") as f:
+    f.write(f"Knapsack Capacity: {capacity}\n")
+    f.write(f"Items: {items}\n")
+    f.write(f"Best KS solution: {best_ks_sol}\n")
+    f.write(f"Best KS cost: {best_ks_cost}\n")
+    f.write(f"Best QUBO solution: {best_qubo_sol}\n")
+    f.write(f"Best QUBO cost: {best_qubo_cost}\n")
+    f.write(f"Extracted KS solution: {extracted_sol}\n")
+    f.write(f"Extracted KS cost from original eval: {knapsack.eval(extracted_sol)}\n")
+    f.write(f"Expected QUBO cost: {-best_ks_cost - penalty * capacity**2}\n")
