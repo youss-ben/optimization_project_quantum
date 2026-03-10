@@ -1,0 +1,11 @@
+ORIGINAL METHOD (Pseudoreplication, N=50)
+Budget B=500: t=0.8239, p=0.413972
+Budget B=1000: t=2.8142, p=0.007020
+Budget B=2000: t=2.6256, p=0.011506
+Budget B=5000: t=1.1724, p=0.246712
+
+CORRECTED METHOD 1 (Average per instance, N=5)
+Budget B=500: t=0.5376, p=0.619374
+Budget B=1000: t=3.4279, p=0.026587
+Budget B=2000: t=2.8472, p=0.046529
+Budget B=5000: t=1.5672, p=0.192139
