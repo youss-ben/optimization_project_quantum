@@ -201,3 +201,85 @@ class BranchAndBound:
         final_solution = {f'x{i}': best_solution.get(f'x{i}', 0) for i in range(n)}
         
         return max_profit, final_solution
+
+
+class BranchAndBoundQUBO:
+    """
+    Branch and Bound solver for the Quadratic Unconstrained Binary Optimization (QUBO) problem.
+    """
+    def __init__(self, problem):
+        self.problem = problem
+        self.Q = problem.Q
+        self.n = self.Q.shape[0]
+
+    def _lower_bound(self, current_idx, current_selection):
+        """
+        Calculates an optimistic lower bound for minimization.
+        """
+        bound = 0.0
+        # fixed part
+        for i in range(current_idx):
+            if current_selection[f'x{i}'] == 1:
+                bound += self.Q[i, i]
+                for j in range(i + 1, current_idx):
+                    if current_selection[f'x{j}'] == 1:
+                        bound += self.Q[i, j]
+                        
+        # unfixed part linear contribution
+        for i in range(current_idx, self.n):
+            c_i = self.Q[i, i]
+            for j in range(current_idx):
+                if current_selection[f'x{j}'] == 1:
+                    c_i += self.Q[j, i] if j < i else self.Q[i, j]
+            if c_i < 0:
+                bound += c_i
+                
+        # unfixed part quadratic contribution
+        for i in range(current_idx, self.n):
+            for j in range(i + 1, self.n):
+                if self.Q[i, j] < 0:
+                    bound += self.Q[i, j]
+                    
+        return bound
+
+    def solve(self, maximize=False):
+        # We assume minimization for QUBO
+        best_cost = float('inf')
+        best_solution = None
+        
+        stack = []
+        stack.append({'level': -1, 'selection': {}})
+        
+        while stack:
+            node = stack.pop()
+            next_level = node['level'] + 1
+            
+            if next_level == self.n:
+                cost = self.problem.eval(node['selection'])
+                if cost < best_cost:
+                    best_cost = cost
+                    best_solution = node['selection'].copy()
+                continue
+                
+            # Compute bounds for both branches
+            sel_0 = node['selection'].copy()
+            sel_0[f'x{next_level}'] = 0
+            bound_0 = self._lower_bound(next_level + 1, sel_0)
+            
+            sel_1 = node['selection'].copy()
+            sel_1[f'x{next_level}'] = 1
+            bound_1 = self._lower_bound(next_level + 1, sel_1)
+            
+            # Since DFS uses a stack, we push the worse branch first
+            if bound_0 < bound_1:
+                if bound_1 < best_cost:
+                    stack.append({'level': next_level, 'selection': sel_1})
+                if bound_0 < best_cost:
+                    stack.append({'level': next_level, 'selection': sel_0})
+            else:
+                if bound_0 < best_cost:
+                    stack.append({'level': next_level, 'selection': sel_0})
+                if bound_1 < best_cost:
+                    stack.append({'level': next_level, 'selection': sel_1})
+                    
+        return best_solution, best_cost
