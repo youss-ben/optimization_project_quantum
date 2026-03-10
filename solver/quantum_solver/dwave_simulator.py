@@ -107,3 +107,74 @@ class DwaveSimulator:
             H_init -= term
 
         return H_init
+
+    def simulate_evolution(self, ising_problem, nb_eigenvalues):
+        """Simulates the D-Wave evolution process.
+        
+        Builds the initial and final Hamiltonians once, creates and diagonalizes 
+        the Hamiltonian H(s) for each time step specified in the annealing_schedule:
+            H(s) = A(s)H_init + B(s)H_final
+        
+        Args:
+            ising_problem (IsingProblem): The Ising problem to solve.
+            nb_eigenvalues (int): Number of lowest eigenvalues to record at each step.
+            
+        Returns:
+            list: A list containing arrays of the lowest eigenvalues for each time step.
+        """
+        import scipy.linalg as la
+
+        H_final = self.build_Hfinal(ising_problem)
+        n_qubits = int(np.log2(H_final.shape[0]))
+        H_init = self.build_Hinit(n_qubits)
+
+        s_values = self.annealing_schedule["s"]
+        a_s = self.annealing_schedule["A(s)"]
+        b_s = self.annealing_schedule["B(s)"]
+
+        eigenvalues_history = []
+        last_evals = None
+        last_evecs = None
+
+        for i in range(len(s_values)):
+            H_s = a_s[i] * H_init + b_s[i] * H_final
+            
+            # Diagonalize the Hermitian matrix H(s)
+            evals, evecs = la.eigh(H_s)
+            
+            # Record lowest eigenvalues
+            eigenvalues_history.append(evals[:nb_eigenvalues].tolist())
+            
+            if i == len(s_values) - 1:
+                last_evals = evals
+                last_evecs = evecs
+
+        # Verify the final state
+        ground_energy = last_evals[0]
+        # The ground state is the eigenvector corresponding to the lowest eigenvalue.
+        ground_state_vec = last_evecs[:, 0]
+        
+        # The system settles into one of the computational basis states.
+        # We find the basis state with the highest probability magnitude.
+        best_idx = np.argmax(np.abs(ground_state_vec))
+        binary_state = format(best_idx, f'0{n_qubits}b')
+        
+        # In our Pauli Z basis mapping, '0' maps to spin +1, '1' maps to spin -1
+        s_opt = [1 if bit == '0' else -1 for bit in binary_state]
+        
+        # Prepare variable dictionary for evaluation
+        symbols = ising_problem.to_sympy_expr().free_symbols
+        solution_dict = {}
+        for sym in symbols:
+            idx = int(str(sym)[1:])
+            solution_dict[str(sym)] = s_opt[idx]
+            
+        if solution_dict:
+            eval_energy = ising_problem.eval(solution_dict)
+            if not np.isclose(ground_energy, eval_energy, atol=1e-5):
+                print(f"Warning: Energy mismatch. Eigenvalue: {ground_energy}, Evaluated: {eval_energy}")
+            else:
+                print(f"Check passed: Lowest eigenvalue {ground_energy:.4f} matches optimal solution.")
+                print(f"Optimal affectation of variables s = {tuple(s_opt)}")
+
+        return eigenvalues_history
