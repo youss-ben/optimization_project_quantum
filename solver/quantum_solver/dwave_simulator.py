@@ -1,5 +1,6 @@
 import numpy as np
-
+import copy
+from scipy.linalg import eigh
 
 class DwaveSimulator:
     """Simulator for a quantum annealer's time evolution.
@@ -178,3 +179,59 @@ class DwaveSimulator:
                 print(f"Optimal affectation of variables s = {tuple(s_opt)}")
 
         return eigenvalues_history
+
+    def simulate_noisy_evolution(self, ising_problem, n, nb_eigenvalues, std_dev_final, std_dev_init=0.0):
+        """
+        Simulates the quantum evolution with dynamic noise at each step.
+        """
+        import sympy 
+        H_init_base = self.build_Hinit(n)
+        eigenvalues_history = []
+        
+        A_s_list = self.annealing_schedule["A(s)"]
+        B_s_list = self.annealing_schedule["B(s)"]
+        
+        # Extract the base symbolic expression once before the loop
+        base_expr = ising_problem.to_sympy_expr()
+
+        # A tiny wrapper class so build_Hfinal can still call .to_sympy_expr()
+        class NoisyWrapper:
+            def __init__(self, expr):
+                self._expr = expr
+            def to_sympy_expr(self):
+                return self._expr
+
+        for s_idx in range(len(A_s_list)):
+            A_s = A_s_list[s_idx]
+            B_s = B_s_list[s_idx]
+            
+            # 1. Inject noise directly into the SymPy polynomial coefficients
+            noisy_expr = sympy.sympify(0)
+            for term, coeff in base_expr.as_coefficients_dict().items():
+                if len(term.free_symbols) > 0:  
+                    # Add noise to the linear (h_i) and quadratic (J_ij) weights
+                    noisy_coeff = float(coeff) + np.random.normal(0, std_dev_final)
+                    noisy_expr += noisy_coeff * term
+                else: 
+                    # Keep any constant terms as they are
+                    noisy_expr += float(coeff) * term
+            
+            # Wrap the new noisy expression and build the matrix
+            noisy_problem = NoisyWrapper(noisy_expr)
+            H_final_noisy = self.build_Hfinal(noisy_problem)
+            
+            # 2. Optional noise on H_init 
+            H_init_noisy = H_init_base
+            if std_dev_init > 0:
+                noise_matrix = np.random.normal(0, std_dev_init, H_init_base.shape)
+                noise_matrix = (noise_matrix + noise_matrix.T) / 2 # Make it Hermitian
+                H_init_noisy = H_init_base + noise_matrix
+                
+            # 3. Construction of the total Hamiltonian at time s
+            H_s = A_s * H_init_noisy + B_s * H_final_noisy
+            
+            # 4. Diagonalization
+            eigenvalues = eigh(H_s, eigvals_only=True, subset_by_index=[0, nb_eigenvalues - 1])
+            eigenvalues_history.append(eigenvalues)
+            
+        return np.array(eigenvalues_history)
