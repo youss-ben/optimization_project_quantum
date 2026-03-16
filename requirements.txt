@@ -5,3 +5,7 @@ sympy
 scipy
 jupyter
 pandas
+qiskit
+pylatexenc
+qiskit_aer
+tqdm

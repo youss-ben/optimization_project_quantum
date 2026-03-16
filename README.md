@@ -1,4 +1,4 @@
-﻿# Optimization Project Quantum
+# Optimization Project Quantum
 
 **Authors:**
 - BENADDI Youssef
@@ -8,16 +8,27 @@
 
 This project is organized into the following directories and files to separate problems, solvers, utilities, data, and tests effectively:
 
-* **`problems/`**: Stores each optimization problem in a dedicated file (e.g., `problem_name.py`). It also contains `converter.py`, which is used to convert problems from one format or type to another.
-* **`solvers/`**: Contains the implementations for both classical and quantum solvers. The classical solvers include Exhaustive Search, Local Search, and Random Search.
-* **`utils/`**: Used for utility functions that are shared across the project. 
-  * `data_loaders/`: For loading data from files.
-  * `data_backups/`: For saving and backing up data.
-  * `display_methods/`: For displaying results or complex graphs.
-* **`notebooks/`**: Stores Jupyter notebooks used to generate, comment, and analyze results during lab sessions. `Lab-session1` is located here.
-* **`data/`**: Stores the data you want to save, such as instances that will be used during the project.
-* **`tests/`**: Contains unit tests to test the most critical parts of the code to ensure functionality and robustness. [More info on unit tests](https://docs.python.org/3/library/unittest.html).
-* **`requirements.txt`**: Lists the Python packages used during the project. You can install all dependencies easily using `pip install -r requirements.txt`. [More info on requirements files](https://pip.pypa.io/en/stable/reference/requirements-file-format/).
+* **`problem/`**: Stores optimization problems in dedicated files.
+  * Problems: `IsingProblem.py`, `KnapsackProblem.py`, `MaxCutProblem.py`, `QuboProblem.py`, `TspProblem.py`.
+  * `Converter.py`: Used to convert problems between different formats (e.g., QUBO to Ising).
+* **`solver/`**: Contains implementations for classical and quantum solvers.
+  * **`classical_solver/`**:
+    * `Exhaustive_search.py`: Brute-force approach for ground truth.
+    * `Local_search.py` & `Random_search.py`: Heuristic approaches.
+    * `branch_and_bound.py`: Efficiently explores the search space.
+    * `gradient_descent.py`: Optimization using derivatives.
+    * `simulated_annealing.py`: Probabilistic technique for global optimization.
+  * **`quantum_solver/`**:
+    * `dwave_simulator.py`: Interface for D-Wave quantum annealers.
+    * `qaoa_solver/`: Quantum Approximate Optimization Algorithm implementations, including `qaoa_mixers.py`.
+* **`utils/`**: Shared utility functions.
+  * `data_loaders/`: Methods for importing problem instances.
+  * `data_backup/`: Tools for saving and versioning data.
+  * `display_methods/`: Visualization tools for results and graphs.
+* **`notebooks/`**: Jupyter notebooks for experimentation and analysis (e.g., Lab sessions).
+* **`data/`**: Storage for problem instances and saved results.
+* **`tests/`**: Unit tests to ensure code reliability and correctness.
+* **`requirements.txt`**: Lists all Python dependencies required for the project.
 
 ## Setup Instructions
 
