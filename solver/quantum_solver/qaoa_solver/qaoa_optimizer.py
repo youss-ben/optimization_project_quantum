@@ -76,7 +76,7 @@ class QAOALocalOptimizer:
                 # Conventionally in quantum computing: |0> maps to +1, and |1> maps to -1
                 spin = 1 if bit == '0' else -1
                 
-                # Your IsingProblem class expects keys like 's0', 's1', etc.
+                # The IsingProblem class expects keys like 's0', 's1', etc.
                 solution_dict[f's{i}'] = spin
                 
             # 3. Evaluate the cost of this specific bitstring state using your IsingProblem class
