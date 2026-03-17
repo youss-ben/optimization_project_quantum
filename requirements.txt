@@ -9,3 +9,4 @@ qiskit
 pylatexenc
 qiskit_aer
 tqdm
+seaborn
