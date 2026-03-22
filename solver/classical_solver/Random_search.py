@@ -1,9 +1,30 @@
 import random, operator
 
+def get_random_state(problem):
+    # Grab the first element from the search space to infer its structure
+    iterator = problem.generate_complete_search_space()
+    try:
+        first_state = next(iterator)
+    except StopIteration:
+        return None
+
+    if isinstance(first_state, dict):
+        # If it contains -1, it's likely a spin system (Ising/MaxCut) otherwise binary (QUBO/Knapsack)
+        is_spin = any(v == -1 for v in first_state.values())
+        domain = [-1, 1] if is_spin else [0, 1]
+        return {k: random.choice(domain) for k in first_state.keys()}
+    elif isinstance(first_state, list):
+        # TSP case: keep the anchor node, shuffle the rest
+        rest = first_state[1:]
+        random.shuffle(rest)
+        return [first_state[0]] + rest
+    else:
+        # Fallback if unknown type
+        return first_state
 
 def random_search(problem, n_iter=1000, maximize=True):
     """
-    Perform a purely random search optimization over the entire discrete state space.
+    Perform a purely random search optimization dynamically over the state space.
 
     Args:
         problem (object): The target problem instance containing 'generate_complete_search_space()' 
@@ -17,11 +38,10 @@ def random_search(problem, n_iter=1000, maximize=True):
             - best_cost (float): The objective cost evaluated at the optimal configuration.
     """
     compare = operator.gt if maximize else operator.lt
-    space   = list(problem.generate_complete_search_space())
     best_sol, best_cost = None, None
     
     for _ in range(n_iter):
-        sol  = random.choice(space)
+        sol  = get_random_state(problem)
         cost = problem.eval(sol)
         
         # Continuously track and update the best dynamically found cost
