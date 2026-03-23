@@ -1,0 +1,4 @@
+KS cost: 35
+QUBO cost: -5786.0
+Matched ext: 35
+Expected QUBO: -5786.0

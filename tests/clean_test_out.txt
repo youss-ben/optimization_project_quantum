@@ -1,0 +1,20 @@
+test_run_with_optimization (test_QAOA_with_and_without_opt.TestQAOALocalOptimizer.test_run_with_optimization)
+Test that the SciPy optimizer correctly runs, respects bounds, ... ok
+test_run_without_optimization (test_QAOA_with_and_without_opt.TestQAOALocalOptimizer.test_run_without_optimization)
+Test that run_without_optimization executes correctly. ... ok
+test_branch_and_bound_small_instances (test_branch_and_bound.TestBranchAndBound.test_branch_and_bound_small_instances)
+Test the Branch and Bound algorithm on small randomly generated Knapsack instances ... ok
+test_knapsack_to_qubo_conversion (test_converter.TestConverter.test_knapsack_to_qubo_conversion)
+Verify that the Knapsack to QUBO conversion perfectly preserves ... ok
+test_add_ising_mixer_ham (test_qaoa_mixers.TestQAOAMixers.test_add_ising_mixer_ham) ... ok
+test_add_ising_problem_ham (test_qaoa_mixers.TestQAOAMixers.test_add_ising_problem_ham) ... ok
+test_custom_cooling_law (test_simulated_annealing.TestSimulatedAnnealing.test_custom_cooling_law) ... ok
+test_evaluate_qubo (test_simulated_annealing.TestSimulatedAnnealing.test_evaluate_qubo) ... ok
+test_simulated_annealing_convergence (test_simulated_annealing.TestSimulatedAnnealing.test_simulated_annealing_convergence) ... ok
+test_simulated_annealing_larger_problem (test_simulated_annealing.TestSimulatedAnnealing.test_simulated_annealing_larger_problem) ... ok
+test_tsp_simulated_annealing (test_tsp_sa.TestTSPSimulatedAnnealing.test_tsp_simulated_annealing) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 3.987s
+
+OK
